@@ -1,0 +1,32 @@
+name: ciudadano-alert
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  probar:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construir imagen (ensambla y prueba en el emulador)
+        run: docker build -t ciudadano/alert .
+
+      - name: Arrancar en QEMU y comparar el bufer de video
+        run: |
+          mkdir -p salida
+          docker run --rm -v "$PWD/salida:/src/salida_qemu" ciudadano/alert
+
+      - name: Fotos del emulador
+        run: |
+          id=$(docker create ciudadano/alert)
+          docker cp "$id:/src/fotos" salida/fotos
+          docker rm "$id"
+
+      - name: Guardar capturas de pantalla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-ciudadano-alert
+          path: salida/
